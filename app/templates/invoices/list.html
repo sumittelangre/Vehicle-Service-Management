@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pager, status_badge %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">Invoices and payments</h1></div>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+  <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm w-auto" placeholder="Invoice number">
+  <select name="payment_status" class="form-select form-select-sm w-auto">
+    <option value="">All payment statuses</option>
+    {% for item in statuses %}<option value="{{ item }}" {{ 'selected' if item == payment_status }}>{{ item }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-accent" type="submit">Filter</button>
+  {% if q or payment_status %}<a href="{{ url_for('invoices.index') }}" class="btn btn-sm btn-outline-secondary">Clear</a>{% endif %}
+</form>
+<div class="panel table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Vehicle</th><th class="text-end">Total</th><th>Payment</th><th>Paid by</th><th></th></tr></thead>
+    <tbody>
+    {% for invoice in page.items %}
+      {% set booking = invoice.job.booking %}
+      <tr>
+        <td><a href="{{ url_for('invoices.detail', invoice_id=invoice.id) }}">{{ invoice.invoice_number }}</a></td>
+        <td>{{ invoice.generated_at|dmy }}</td>
+        <td>{{ booking.customer.name }}</td>
+        <td>{{ booking.vehicle.registration_number }}</td>
+        <td class="text-end">{{ invoice.grand_total|inr }}</td>
+        <td>{{ status_badge(invoice.payment_status) }}</td>
+        <td>{% if invoice.payments %}{{ invoice.payments[-1].payment_method }} · {{ invoice.payments[-1].payment_date|dmy }}{% else %}—{% endif %}</td>
+        <td class="text-end"><a href="{{ url_for('invoices.detail', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-secondary">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">{{ 'No invoices match the filter.' if (q or payment_status) else 'No invoices yet. Generate one from a completed booking.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mt-3">{{ pager(page, 'invoices.index', q=q or None, payment_status=payment_status or None) }}</div>
+{% endblock %}

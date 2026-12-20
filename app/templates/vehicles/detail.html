@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+{% block title %}{{ vehicle.registration_number }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title mb-0">{{ vehicle.registration_number }}</h1>
+    <div class="text-muted">{{ vehicle.brand }} {{ vehicle.model }} · {{ vehicle.fuel_type }} · {{ vehicle.manufacturing_year }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin %}<a href="{{ url_for('bookings.add', vehicle_id=vehicle.id) }}" class="btn btn-accent btn-sm">New booking</a>{% endif %}
+    <a href="{{ url_for('vehicles.edit', vehicle_id=vehicle.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+    {% if current_user.is_admin %}
+    <form method="post" action="{{ url_for('vehicles.delete', vehicle_id=vehicle.id) }}" data-confirm="Delete this vehicle permanently?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <dl class="detail-list">
+    <div><dt>Owner</dt><dd><a href="{{ url_for('customers.detail', customer_id=vehicle.customer.id) }}">{{ vehicle.customer.name }}</a></dd></div>
+    <div><dt>Owner phone</dt><dd>{{ vehicle.customer.phone }}</dd></div>
+    <div><dt>Type</dt><dd>{{ vehicle.vehicle_type }}</dd></div>
+    <div><dt>Added on</dt><dd>{{ vehicle.created_at|dmy }}</dd></div>
+  </dl>
+</div>
+
+<h2 class="section-title">Service history</h2>
+<div class="panel table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Date</th><th>Service</th><th>Problem</th><th>Amount</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for booking in vehicle.bookings %}
+      <tr>
+        <td>{{ booking.preferred_date|dmy }}</td>
+        <td><a href="{{ url_for('bookings.detail', booking_id=booking.id) }}">{{ booking.service_type }}</a></td>
+        <td>{{ (booking.problem_description or '—')|truncate(50) }}</td>
+        <td>{{ booking.job.invoice.grand_total|inr if booking.job and booking.job.invoice else '—' }}</td>
+        <td>{{ status_badge(booking.status) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-3">No service records yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

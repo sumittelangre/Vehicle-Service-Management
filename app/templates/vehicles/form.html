@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import text_field, select_field %}
+{% block title %}{{ 'Edit vehicle' if vehicle else 'Add vehicle' }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">{{ 'Edit vehicle' if vehicle else 'Add vehicle' }}</h1></div>
+<div class="panel form-panel">
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ select_field('Owner', 'customer_id', customer_options, form, errors, required=True, placeholder='Select customer') }}
+    <div class="row">
+      <div class="col-md-6">{{ text_field('Registration number', 'registration_number', form, errors, required=True, placeholder='MH12AB1234', maxlength=15) }}</div>
+      <div class="col-md-6">{{ select_field('Vehicle type', 'vehicle_type', type_options, form, errors, required=True) }}</div>
+    </div>
+    <div class="row">
+      <div class="col-md-6">{{ text_field('Brand', 'brand', form, errors, required=True, placeholder='Maruti Suzuki', maxlength=50) }}</div>
+      <div class="col-md-6">{{ text_field('Model', 'model', form, errors, required=True, placeholder='Swift', maxlength=50) }}</div>
+    </div>
+    <div class="row">
+      <div class="col-md-6">{{ text_field('Manufacturing year', 'manufacturing_year', form, errors, type='number', required=True, placeholder='2019') }}</div>
+      <div class="col-md-6">{{ select_field('Fuel type', 'fuel_type', fuel_options, form, errors, required=True) }}</div>
+    </div>
+    <button type="submit" class="btn btn-accent">{{ 'Save changes' if vehicle else 'Add vehicle' }}</button>
+    <a href="{{ url_for('vehicles.detail', vehicle_id=vehicle.id) if vehicle else url_for('vehicles.index') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

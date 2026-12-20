@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+{% block title %}Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+{% set job = booking.job %}
+{% set work_open = booking.status == 'In Service' %}
+{% set closed = booking.status in ['Cancelled', 'Delivered'] %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title mb-0">Booking #{{ booking.id }}</h1>
+    <div class="text-muted">{{ booking.service_type }} · preferred date {{ booking.preferred_date|dmy }}</div>
+  </div>
+  <div>{{ status_badge(booking.status) }}</div>
+</div>
+
+<div class="panel mb-3">
+  <dl class="detail-list">
+    <div><dt>Vehicle</dt><dd><a href="{{ url_for('vehicles.detail', vehicle_id=booking.vehicle.id) }}">{{ booking.vehicle.registration_number }}</a><br><span class="text-muted">{{ booking.vehicle.brand }} {{ booking.vehicle.model }}</span></dd></div>
+    <div><dt>Customer</dt><dd><a href="{{ url_for('customers.detail', customer_id=booking.customer.id) }}">{{ booking.customer.name }}</a><br><span class="text-muted">{{ booking.customer.phone }}</span></dd></div>
+    <div><dt>Problem</dt><dd>{{ booking.problem_description or '—' }}</dd></div>
+    <div><dt>Booked on</dt><dd>{{ booking.booking_date|dmy }}</dd></div>
+    <div><dt>Service started</dt><dd>{{ job.start_date|dmy }}</dd></div>
+    <div><dt>Completed on</dt><dd>{{ job.completion_date|dmy }}</dd></div>
+  </dl>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="panel h-100">
+      <h2 class="section-title">Status</h2>
+      {% if next_statuses %}
+      <form method="post" action="{{ url_for('bookings.update_status', booking_id=booking.id) }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="status" class="form-select form-select-sm">
+          {% for item in next_statuses %}<option value="{{ item }}">{{ item }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-accent">Update</button>
+      </form>
+      {% else %}
+      <p class="text-muted mb-0">No further status changes.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="panel h-100">
+      <h2 class="section-title">Assigned staff</h2>
+      {% if current_user.is_admin and not closed %}
+      <form method="post" action="{{ url_for('bookings.assign_staff', booking_id=booking.id) }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="staff_id" class="form-select form-select-sm">
+          <option value="">Select staff</option>
+          {% for user in users %}<option value="{{ user.id }}" {{ 'selected' if user.id == job.assigned_staff }}>{{ user.name }} ({{ user.role }})</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-accent">Assign</button>
+      </form>
+      {% else %}
+      <p class="mb-0">{{ job.staff.name if job.staff else 'Not assigned' }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-3">
+  <h2 class="section-title">Service notes</h2>
+  {% if closed %}
+    <p class="mb-0">{{ job.service_notes or '—' }}</p>
+  {% else %}
+  <form method="post" action="{{ url_for('bookings.save_notes', booking_id=booking.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="service_notes" rows="3" maxlength="2000" class="form-control mb-2">{{ job.service_notes or '' }}</textarea>
+    <button type="submit" class="btn btn-sm btn-accent">Save notes</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2 class="section-title">Parts used</h2>
+<div class="panel table-responsive mb-3">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Part</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Amount</th><th></th></tr></thead>
+    <tbody>
+    {% for item in job.parts_used %}
+      <tr>
+        <td>{{ item.part.part_name }}<div class="small text-muted">{{ item.part.part_number }}</div></td>
+        <td class="text-end">{{ item.quantity }}</td>
+        <td class="text-end">{{ item.unit_price|inr }}</td>
+        <td class="text-end">{{ item.line_total|inr }}</td>
+        <td class="text-end">
+          {% if work_open %}
+          <form method="post" action="{{ url_for('bookings.remove_part', booking_id=booking.id, item_id=item.id) }}" data-confirm="Remove this part and return it to stock?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-3">No parts added.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if work_open %}
+  <form method="post" action="{{ url_for('bookings.add_part', booking_id=booking.id) }}" class="work-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <select name="part_id" class="form-select form-select-sm">
+      <option value="">Select part</option>
+      {% for part in available_parts %}<option value="{{ part.id }}">{{ part.part_name }} ({{ part.part_number }}) - {{ part.price|inr }} - {{ part.stock_quantity }} in stock</option>{% endfor %}
+    </select>
+    <input type="number" name="quantity" value="1" min="1" class="form-control form-control-sm" aria-label="Quantity">
+    <button type="submit" class="btn btn-sm btn-accent">Add part</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2 class="section-title">Labour</h2>
+<div class="panel table-responsive mb-3">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Description</th><th class="text-end">Hours</th><th class="text-end">Rate / hour</th><th class="text-end">Amount</th><th></th></tr></thead>
+    <tbody>
+    {% for item in job.labour_items %}
+      <tr>
+        <td>{{ item.description }}</td>
+        <td class="text-end">{{ item.hours }}</td>
+        <td class="text-end">{{ item.hourly_rate|inr }}</td>
+        <td class="text-end">{{ item.line_total|inr }}</td>
+        <td class="text-end">
+          {% if work_open %}
+          <form method="post" action="{{ url_for('bookings.remove_labour', booking_id=booking.id, item_id=item.id) }}" data-confirm="Remove this labour charge?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-3">No labour charges added.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if work_open %}
+  <form method="post" action="{{ url_for('bookings.add_labour', booking_id=booking.id) }}" class="work-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="description" class="form-control form-control-sm" placeholder="Description" maxlength="200" style="flex: 3 1 200px;">
+    <input type="text" name="hours" class="form-control form-control-sm" placeholder="Hours" inputmode="decimal">
+    <input type="text" name="hourly_rate" class="form-control form-control-sm" placeholder="Rate per hour" inputmode="decimal">
+    <button type="submit" class="btn btn-sm btn-accent">Add labour</button>
+  </form>
+  {% endif %}
+</div>
+{% if booking.status in ['Booked', 'Confirmed'] %}
+<p class="text-muted small">Parts and labour can be added once the service is In Service.</p>
+{% endif %}
+
+<div class="panel cost-summary">
+  <h2 class="section-title">Service cost</h2>
+  <div class="cost-row"><span>Parts total</span><span>{{ totals.parts_total|inr }}</span></div>
+  <div class="cost-row"><span>Labour total</span><span>{{ totals.labour_total|inr }}</span></div>
+  <div class="cost-row"><span>Subtotal</span><span>{{ totals.subtotal|inr }}</span></div>
+  <div class="cost-row"><span>GST ({{ '%g'|format(gst_rate) }}%)</span><span>{{ totals.tax|inr }}</span></div>
+  <div class="cost-row total"><span>Total</span><span>{{ totals.grand_total|inr }}</span></div>
+</div>
+
+{% if job.invoice %}
+<div class="panel cost-summary mt-3">
+  <h2 class="section-title">Invoice</h2>
+  <div class="cost-row"><span>{{ job.invoice.invoice_number }}</span><span>{{ status_badge(job.invoice.payment_status) }}</span></div>
+  {% if current_user.is_admin %}<a href="{{ url_for('invoices.detail', invoice_id=job.invoice.id) }}" class="btn btn-sm btn-accent mt-2">View invoice</a>{% endif %}
+</div>
+{% elif current_user.is_admin and booking.status == 'Completed' %}
+<div class="panel cost-summary mt-3">
+  <h2 class="section-title">Invoice</h2>
+  <form method="post" action="{{ url_for('invoices.generate', booking_id=booking.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm btn-accent">Generate invoice</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

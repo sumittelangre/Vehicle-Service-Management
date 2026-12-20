@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import text_field, textarea_field %}
+{% block title %}{{ 'Edit customer' if customer else 'Add customer' }}{% endblock %}
+{% block content %}
+<div class="page-header"><h1 class="page-title">{{ 'Edit customer' if customer else 'Add customer' }}</h1></div>
+<div class="panel form-panel">
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+      <div class="col-md-6">{{ text_field('Name', 'name', form, errors, required=True, maxlength=100) }}</div>
+      <div class="col-md-6">{{ text_field('Phone', 'phone', form, errors, required=True, placeholder='10 digit mobile number', maxlength=15) }}</div>
+    </div>
+    {{ text_field('Email', 'email', form, errors, type='email', maxlength=120) }}
+    {{ textarea_field('Address', 'address', form, errors, maxlength=500) }}
+    <button type="submit" class="btn btn-accent">{{ 'Save changes' if customer else 'Add customer' }}</button>
+    <a href="{{ url_for('customers.detail', customer_id=customer.id) if customer else url_for('customers.index') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

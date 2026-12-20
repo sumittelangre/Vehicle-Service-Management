@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block body %}
+<div class="login-page">
+  <div class="login-side">
+    <h1>{{ service_center_name }}</h1>
+    <p>Manage vehicle services, bookings, parts and invoices.</p>
+  </div>
+  <div class="login-main">
+    <div class="login-box">
+      <h2 class="h5 mb-3">Login</h2>
+      {% include '_flash.html' %}
+      <form method="post" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="email" name="email" value="{{ email }}" autofocus>
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" class="form-control" id="password" name="password">
+        </div>
+        <button type="submit" class="btn btn-accent w-100">Login</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

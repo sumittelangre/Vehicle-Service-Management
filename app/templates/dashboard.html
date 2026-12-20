@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title mb-0">Dashboard</h1>
+    <div class="text-muted">{{ today.strftime('%A, %d %B %Y') }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('bookings.add') }}" class="btn btn-accent btn-sm">New booking</a>
+    <a href="{{ url_for('customers.add') }}" class="btn btn-outline-secondary btn-sm">Add customer</a>
+    {% endif %}
+    <a href="{{ url_for('vehicles.add') }}" class="btn btn-outline-secondary btn-sm">Add vehicle</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Customers</div><div class="stat-value">{{ stats.customers }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Vehicles</div><div class="stat-value">{{ stats.vehicles }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Today's bookings</div><div class="stat-value">{{ stats.today_bookings }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Pending services</div><div class="stat-value">{{ stats.pending_services }}</div><div class="stat-note">booked or confirmed</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">In service</div><div class="stat-value">{{ stats.in_service }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Completed</div><div class="stat-value">{{ stats.completed }}</div><div class="stat-note">completed or delivered</div></div></div>
+  {% if current_user.is_admin %}
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Pending payments</div><div class="stat-value">{{ money.pending_payments }}</div><div class="stat-note">unpaid invoices</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-box"><div class="stat-label">Total revenue</div><div class="stat-value">{{ money.revenue|inr }}</div></div></div>
+  {% endif %}
+</div>
+
+{% if not current_user.is_admin %}
+<h2 class="section-title">My active jobs</h2>
+<div class="panel table-responsive mb-4">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Date</th><th>Vehicle</th><th>Service</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for job in my_jobs %}
+      <tr>
+        <td>{{ job.booking.preferred_date|dmy }}</td>
+        <td>{{ job.booking.vehicle.registration_number }}<div class="small text-muted">{{ job.booking.vehicle.brand }} {{ job.booking.vehicle.model }}</div></td>
+        <td>{{ job.booking.service_type }}</td>
+        <td>{{ status_badge(job.booking.status) }}</td>
+        <td class="text-end"><a href="{{ url_for('bookings.detail', booking_id=job.booking.id) }}" class="btn btn-sm btn-outline-secondary">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-3">No jobs are assigned to you right now.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2 class="section-title">Recent service bookings</h2>
+<div class="panel table-responsive mb-4">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Customer</th><th>Vehicle</th><th>Reg. number</th><th>Service</th><th>Date</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for booking in recent_bookings %}
+      <tr>
+        <td>{{ booking.customer.name }}</td>
+        <td>{{ booking.vehicle.brand }} {{ booking.vehicle.model }}</td>
+        <td><a href="{{ url_for('bookings.detail', booking_id=booking.id) }}">{{ booking.vehicle.registration_number }}</a></td>
+        <td>{{ booking.service_type }}</td>
+        <td>{{ booking.preferred_date|dmy }}</td>
+        <td>{{ status_badge(booking.status) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-3">No bookings yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if current_user.is_admin %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <h2 class="section-title">Recent payments</h2>
+    <div class="panel table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Invoice</th><th>Customer</th><th class="text-end">Amount</th><th>Method</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for payment in recent_payments %}
+          <tr>
+            <td><a href="{{ url_for('invoices.detail', invoice_id=payment.invoice.id) }}">{{ payment.invoice.invoice_number }}</a></td>
+            <td>{{ payment.invoice.job.booking.customer.name }}</td>
+            <td class="text-end">{{ payment.amount|inr }}</td>
+            <td>{{ payment.payment_method }}</td>
+            <td>{{ payment.payment_date|dmy }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-3">No payments yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <h2 class="section-title">Revenue by month</h2>
+    <div class="panel table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Month</th><th class="text-end">Payments received</th></tr></thead>
+        <tbody>
+        {% for label, amount in monthly_revenue %}
+          <tr><td>{{ label }}</td><td class="text-end">{{ amount|inr }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

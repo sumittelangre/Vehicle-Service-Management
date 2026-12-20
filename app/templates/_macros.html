@@ -1,0 +1,47 @@
+{% macro status_badge(status) %}
+<span class="status status-{{ status|lower|replace(' ', '-') }}">{{ status }}</span>
+{% endmacro %}
+
+{% macro text_field(label, name, form, errors, type='text', required=False, placeholder='', maxlength=None) %}
+<div class="mb-3">
+  <label for="{{ name }}" class="form-label">{{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+  <input type="{{ type }}" class="form-control {{ 'is-invalid' if errors.get(name) }}" id="{{ name }}" name="{{ name }}"
+         value="{{ form.get(name) or '' }}" placeholder="{{ placeholder }}"{% if maxlength %} maxlength="{{ maxlength }}"{% endif %}>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors.get(name) }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(label, name, options, form, errors, required=False, placeholder='Select') %}
+<div class="mb-3">
+  <label for="{{ name }}" class="form-label">{{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+  <select class="form-select {{ 'is-invalid' if errors.get(name) }}" id="{{ name }}" name="{{ name }}">
+    <option value="">{{ placeholder }}</option>
+    {% for value, text in options %}
+    <option value="{{ value }}" {{ 'selected' if (form.get(name) or '')|string == value|string }}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors.get(name) }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea_field(label, name, form, errors, rows=3, maxlength=None) %}
+<div class="mb-3">
+  <label for="{{ name }}" class="form-label">{{ label }}</label>
+  <textarea class="form-control {{ 'is-invalid' if errors.get(name) }}" id="{{ name }}" name="{{ name }}" rows="{{ rows }}"{% if maxlength %} maxlength="{{ maxlength }}"{% endif %}>{{ form.get(name) or '' }}</textarea>
+  {% if errors.get(name) %}<div class="invalid-feedback">{{ errors.get(name) }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro pager(page_obj, endpoint) %}
+{% if page_obj.pages > 1 %}
+<nav class="pager"><ul class="pagination pagination-sm mb-0">
+  {% for n in page_obj.iter_pages() %}
+    {% if n is none %}
+    <li class="page-item disabled"><span class="page-link">…</span></li>
+    {% else %}
+    <li class="page-item {{ 'active' if n == page_obj.page }}"><a class="page-link" href="{{ url_for(endpoint, page=n, **kwargs) }}">{{ n }}</a></li>
+    {% endif %}
+  {% endfor %}
+</ul></nav>
+{% endif %}
+{% endmacro %}
